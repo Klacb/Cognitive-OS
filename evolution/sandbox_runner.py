@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import os
 import platform
-import resource
 import shlex
 import shutil
 import subprocess
@@ -11,6 +10,14 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence
+
+# Windows兼容性: resource模块仅在Unix系统可用
+try:
+    import resource
+    HAS_RESOURCE = True
+except ImportError:
+    HAS_RESOURCE = False
+    resource = None
 
 from evolution.proposal_generator import PatchProposal
 

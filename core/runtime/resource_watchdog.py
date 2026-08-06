@@ -4,7 +4,6 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 import platform
-import resource
 import shutil
 import socket
 import time
@@ -12,6 +11,14 @@ from typing import Any, Dict, List, Optional
 from urllib.error import URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
+
+# Windows兼容性: resource模块仅在Unix系统可用
+try:
+    import resource
+    HAS_RESOURCE = True
+except ImportError:
+    HAS_RESOURCE = False
+    resource = None
 
 
 RESOURCE_WATCHDOG_VERSION = "conos.resource_watchdog/v1"
@@ -22,6 +29,16 @@ def _now() -> float:
 
 
 def _memory_mb() -> float:
+    if not HAS_RESOURCE:
+        # Windows系统：使用psutil或返回0
+        try:
+            import psutil
+            process = psutil.Process()
+            return process.memory_info().rss / (1024.0 * 1024.0)
+        except ImportError:
+            # 无psutil，返回0
+            return 0.0
+
     try:
         usage = resource.getrusage(resource.RUSAGE_SELF)
     except Exception:

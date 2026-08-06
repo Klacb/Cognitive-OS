@@ -1,0 +1,96 @@
+# Cognitive-OS 多源技能包配置
+
+sources:
+  # 1. Superpowers (obra)
+  - id: superpowers
+    name: "Superpowers by obra"
+    type: github
+    url: https://github.com/obra/superpowers
+    branch: main
+    enabled: true
+    priority: 10
+    update_interval: 24h
+    description: "实用技能集合，专注于生产力提升"
+
+  # 2. Andrej Karpathy Skills (multica-ai)
+  - id: karpathy
+    name: "Andrej Karpathy Skills"
+    type: github
+    url: https://github.com/multica-ai/andrej-karpathy-skills
+    branch: main
+    enabled: true
+    priority: 9
+    update_interval: 24h
+    description: "AI/ML 领域专家技能"
+
+  # 3. Mattpocock Skills
+  - id: mattpocock
+    name: "Mattpocock Skills"
+    type: github
+    url: https://github.com/mattpocock/skills
+    branch: main
+    enabled: true
+    priority: 8
+    update_interval: 24h
+    description: "TypeScript/Python 工程实践技能"
+
+  # 4. Anthropic Official Skills
+  - id: anthropics
+    name: "Anthropic Official Skills"
+    type: github
+    url: https://github.com/anthropics/skills
+    branch: main
+    enabled: true
+    priority: 10
+    update_interval: 12h
+    description: "Claude 官方最佳实践"
+
+  # 5. Garry Tan Gstack (YC CEO)
+  - id: gstack
+    name: "Garry Tan Gstack"
+    type: github
+    url: https://github.com/garrytan/gstack
+    branch: main
+    enabled: true
+    priority: 7
+    update_interval: 24h
+    description: "创业/投资/产品管理技能"
+
+  # 6. ECC Skills (affaan-m)
+  - id: ecc
+    name: "ECC Skills"
+    type: github
+    url: https://github.com/affaan-m/ecc
+    branch: main
+    enabled: true
+    priority: 8
+    update_interval: 24h
+    description: "扩展认知能力技能集"
+
+# 缓存配置
+cache:
+  directory: modules/skills/cache
+  max_size: 1GB
+  retention_days: 30
+
+# 验证配置
+validation:
+  strict_mode: true
+  check_dependencies: true
+  check_security: true
+  allowed_file_extensions:
+    - .md
+    - .json
+    - .yaml
+    - .yml
+
+# 日志配置
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# 性能配置
+performance:
+  max_concurrent_source_updates: 3
+  skill_index_cache_ttl: 3600  # 1 hour
+  enable_skill_preloading: true

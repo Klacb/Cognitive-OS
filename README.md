@@ -300,6 +300,27 @@ verified success, cost, traceability, minimal patch score, repo cleanliness,
 test-modification violations, non-source artifacts, and Amplification
 Efficiency when a valid baseline cost/success pair exists.
 
+## Documentation
+
+### Core Documentation
+
+- **[Architecture Design v2.0](docs/architecture_design_v2.md)**: Four-layer architecture design and technical decisions
+- **[Domain Model](docs/DOMAIN_MODEL.md)**: Complete domain model with entities, value objects, aggregates, and services
+- **[Glossary](docs/GLOSSARY.md)**: Unified terminology with Chinese-English mappings
+- **[Documentation Index](docs/README.md)**: Quick navigation to all documentation
+
+### Key Concepts
+
+The project follows **Domain-Driven Design (DDD)** principles with:
+
+- **Core Entities**: Agent, Goal, Task, Hypothesis, Evidence, Belief, Object, Skill, Tool, Action
+- **Value Objects**: ContextFrame, TaskContract, ModelCallTicket, ExecutionTicket, VerificationResult, AuditEvent
+- **Aggregates**: AgentAggregate, MemoryAggregate, ExecutionAggregate
+- **Domain Services**: ReasoningService, LearningService, MemoryService, GovernanceService, ExecutionService, PredictionService
+- **Repositories**: ObjectRepository, HypothesisRepository, EvidenceRepository, GoalRepository, SkillRepository
+
+See [Domain Model Documentation](docs/DOMAIN_MODEL.md) for detailed definitions and relationships.
+
 ## Repository Layout
 
 - `conos_cli.py`: unified product CLI.

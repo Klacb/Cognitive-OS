@@ -1,0 +1,68 @@
+# Cognitive-OS v2.0 核心依赖
+# 基于架构设计文档确定的技术栈
+
+# ==================== 思考层 ====================
+# 符号推理引擎
+experta>=1.0.0
+
+# ==================== 计算层 ====================
+# 模型加载和推理
+transformers>=4.40.0
+torch>=2.0.0
+accelerate>=0.30.0
+bitsandbytes>=0.43.0  # INT4量化支持
+sentencepiece>=0.2.0  # Tokenizer支持
+
+# ==================== 知识层 ====================
+# LlamaIndex - 多源知识检索
+llama-index>=0.10.0
+llama-index-vector-stores-faiss>=0.1.0
+llama-index-embeddings-huggingface>=0.2.0
+
+# 向量数据库
+faiss-cpu>=1.7.4
+
+# 知识图谱
+networkx>=3.2
+
+# GraphRAG - 自动知识图谱构建
+graphrag>=1.0.0
+
+# ==================== 执行层 ====================
+# LangChain - Agent框架
+langchain>=0.1.0
+langchain-community>=0.0.20
+langchain-core>=0.1.0
+
+# ==================== 协调器 ====================
+# 数据验证
+pydantic>=2.0.0
+
+# 异步支持
+asyncio-compat>=0.1.0
+
+# 配置管理
+python-dotenv>=1.0.0
+
+# ==================== 工具库 ====================
+# HTTP请求
+requests>=2.31.0
+
+# 配置文件
+PyYAML>=6.0
+
+# 数值计算
+numpy>=1.26.0
+
+# 日志
+colorlog>=6.8.0
+
+# ==================== 可选依赖 ====================
+# 如果需要Web界面
+# fastapi>=0.109.0
+# uvicorn>=0.27.0
+# streamlit>=1.30.0
+
+# 如果需要数据库持久化
+# sqlalchemy>=2.0.0
+# sqlite-utils>=3.36
