@@ -134,7 +134,7 @@ class MultiSourceSkillRegistry:
                 self.register_source(source_config)
 
             logger.info(f"Loaded {len(self._sources)} skill sources from config")
-        except Exception as e:
+        except (yaml.YAMLError, FileNotFoundError, PermissionError) as e:
             logger.error(f"Error loading config: {e}")
 
     def register_source(self, source_config: dict[str, Any]) -> str:

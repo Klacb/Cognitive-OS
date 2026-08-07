@@ -10,7 +10,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +37,11 @@ class LayerMessage(BaseModel):
         callback_id: 可选的回调ID
         timestamp: 消息创建时间戳
     """
+    model_config = ConfigDict(
+        use_enum_values=True,
+        arbitrary_types_allowed=True
+    )
+
     message_id: str = Field(..., min_length=1, max_length=100)
     from_layer: LayerType
     to_layer: LayerType
@@ -46,8 +51,9 @@ class LayerMessage(BaseModel):
     callback_id: str | None = Field(default=None, max_length=100)
     timestamp: datetime = Field(default_factory=datetime.now)
 
-    @validator('message_id')
-    def validate_message_id(cls, v):
+    @field_validator('message_id')
+    @classmethod
+    def validate_message_id(cls, v: str) -> str:
         """验证消息ID格式"""
         if not v or not v.strip():
             raise ValueError('message_id不能为空')
@@ -57,17 +63,13 @@ class LayerMessage(BaseModel):
             raise ValueError('message_id只能包含字母、数字、下划线和连字符')
         return v
 
-    @validator('message_type')
-    def validate_message_type(cls, v):
+    @field_validator('message_type')
+    @classmethod
+    def validate_message_type(cls, v: str) -> str:
         """验证消息类型"""
         if not v or not v.strip():
             raise ValueError('message_type不能为空')
         return v.strip().lower()
-
-    class Config:
-        """Pydantic配置"""
-        use_enum_values = True
-        arbitrary_types_allowed = True
 
 
 class LayerCoordinator:
@@ -177,8 +179,8 @@ class LayerCoordinator:
 
             return result
 
-        except Exception as e:
-            logger.error(f"层调用失败: {e}", exc_info=True)
+        except (AttributeError, RuntimeError, KeyError) as e:
+            logger.exception(f"层调用失败: {e}")
             with self._lock:
                 self._error_count[message.to_layer] += 1
             return {"error": str(e), "layer": message.to_layer}
@@ -266,7 +268,7 @@ class LayerCoordinator:
         Returns:
             包含恢复动作的字典
         """
-        logger.error(f"{layer_type.value} 层错误: {error}", exc_info=True)
+        logger.exception(f"{layer_type.value} 层错误: {error}")
 
         with self._lock:
             self._error_count[layer_type] += 1
@@ -291,10 +293,10 @@ class LayerCoordinator:
             是否同步成功
 
         Raises:
-            ValueError: 如果state不是字典类型
+            TypeError: 如果state不是字典类型
         """
         if not isinstance(state, dict):
-            raise ValueError("state必须是字典类型")
+            raise TypeError(f"state必须是字典类型，得到: {type(state).__name__}")
 
         with self._lock:
             self._state_cache[layer_type] = state

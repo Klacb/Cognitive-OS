@@ -4,14 +4,24 @@
 """
 
 import logging
-from typing import Any
+from typing import Any, Union
+
+# 导入核心实体
+try:
+    from layers.entities import Goal, GoalStatus, Task, TaskStatus
+    ENTITIES_AVAILABLE = True
+except ImportError:
+    ENTITIES_AVAILABLE = False
+    Goal = None  # type: ignore
+    GoalStatus = None  # type: ignore
+    Task = None  # type: ignore
+    TaskStatus = None  # type: ignore
 
 # 安全导入依赖模块，提供降级方案
 try:
     from core.layer_coordinator import LayerCoordinator, LayerMessage, LayerType
     COORDINATOR_AVAILABLE = True
 except ImportError as e:
-    logging.warning(f"无法导入layer_coordinator: {e}")
     COORDINATOR_AVAILABLE = False
     LayerCoordinator = None  # type: ignore
     LayerType = None  # type: ignore
@@ -21,7 +31,6 @@ try:
     from modules.llm import GENERAL_REASONING, LLMGateway
     LLM_AVAILABLE = True
 except ImportError as e:
-    logging.warning(f"无法导入LLM模块: {e}")
     LLM_AVAILABLE = False
     LLMGateway = None  # type: ignore
     GENERAL_REASONING = "general_reasoning"  # 降级默认值
@@ -30,12 +39,19 @@ try:
     from modules.memory import SemanticMemoryStore, SkillRegistry
     MEMORY_AVAILABLE = True
 except ImportError as e:
-    logging.warning(f"无法导入memory模块: {e}")
     MEMORY_AVAILABLE = False
     SemanticMemoryStore = None  # type: ignore
     SkillRegistry = None  # type: ignore
 
 logger = logging.getLogger(__name__)
+
+# 延迟日志记录 - 在导入失败时记录
+if not COORDINATOR_AVAILABLE:
+    logger.warning(f"无法导入layer_coordinator: {e}")
+if not LLM_AVAILABLE:
+    logger.warning(f"无法导入LLM模块: {e}")
+if not MEMORY_AVAILABLE:
+    logger.warning(f"无法导入memory模块: {e}")
 
 
 class ThinkingLayerFacade:
@@ -50,7 +66,7 @@ class ThinkingLayerFacade:
         self.core_loop: Any = None  # 延迟初始化
         logger.info("思考层门面初始化")
 
-    def parse_goal(self, user_input: str) -> dict[str, Any]:
+    def parse_goal(self, user_input: str) -> Union["Goal", dict[str, Any]]:
         """
         解析用户输入为目标
 
@@ -58,7 +74,7 @@ class ThinkingLayerFacade:
             user_input: 用户输入字符串
 
         Returns:
-            包含目标信息的字典，包括：
+            Goal实体对象（如果entities可用），否则返回字典，包括：
             - goal_id: 目标唯一标识
             - description: 目标描述
             - status: 目标状态
@@ -66,9 +82,21 @@ class ThinkingLayerFacade:
         if not user_input or not user_input.strip():
             raise ValueError("user_input不能为空")
 
+        goal_id = f"goal_{abs(hash(user_input)) % 10000:04d}"
+        description = user_input.strip()
+
+        # 如果实体模块可用，返回Goal实体
+        if ENTITIES_AVAILABLE and Goal is not None:
+            return Goal(
+                goal_id=goal_id,
+                description=description,
+                status=GoalStatus.PENDING
+            )
+
+        # 向后兼容：返回字典
         return {
-            "goal_id": f"goal_{abs(hash(user_input)) % 10000:04d}",
-            "description": user_input.strip(),
+            "goal_id": goal_id,
+            "description": description,
             "status": "pending"
         }
 
@@ -120,7 +148,7 @@ class ComputationLayerFacade:
                     self.gateway = LLMGateway()
                     self.initialized = True
                     logger.info("计算层LLM网关初始化成功")
-                except Exception as e:
+                except (ImportError, AttributeError, RuntimeError) as e:
                     logger.warning(f"计算层初始化失败，使用降级模式: {e}")
                     self.initialized = True  # 标记为已尝试初始化
             else:
@@ -155,7 +183,7 @@ class ComputationLayerFacade:
                 )
                 return result
             except Exception as e:
-                logger.error(f"文本处理失败: {e}", exc_info=True)
+                logger.exception(f"文本处理失败: {e}")
                 return {"error": str(e), "status": "failed"}
 
         # 降级模式
@@ -191,7 +219,7 @@ class KnowledgeLayerFacade:
                         self.skill_registry = SkillRegistry()
                     self.initialized = True
                     logger.info("知识层存储初始化成功")
-                except Exception as e:
+                except (ImportError, AttributeError, RuntimeError) as e:
                     logger.warning(f"知识层初始化失败，使用降级模式: {e}")
                     self.initialized = True
             else:
@@ -276,17 +304,17 @@ class ExecutionLayerFacade:
                 # 延迟导入避免循环依赖
                 self.initialized = True
                 logger.info("执行层适配器初始化成功")
-            except Exception as e:
+            except (ImportError, AttributeError, RuntimeError) as e:
                 logger.warning(f"执行层初始化失败: {e}")
                 self.initialized = True
 
-    def execute_task(self, task: dict[str, Any]) -> dict[str, Any]:
+    def execute_task(self, task: Union["Task", dict[str, Any]]) -> dict[str, Any]:
         """
         执行任务
 
         Args:
-            task: 任务字典，包含：
-                - id: 任务ID
+            task: Task实体对象或任务字典，包含：
+                - id/task_id: 任务ID
                 - action: 执行动作
                 - data: 任务数据
 
@@ -299,9 +327,19 @@ class ExecutionLayerFacade:
         if not self.initialized:
             self.initialize()
 
+        # 支持Task实体和字典两种形式
+        if ENTITIES_AVAILABLE and hasattr(task, 'task_id'):
+            # Task实体
+            task_id = task.task_id
+            task_data = task.to_dict() if hasattr(task, 'to_dict') else {}
+        else:
+            # 字典形式（向后兼容）
+            task_id = task.get("id", task.get("task_id", "unknown"))
+            task_data = task
+
         # 简化实现
         return {
-            "task_id": task.get("id", "unknown"),
+            "task_id": task_id,
             "status": "completed",
             "result": "任务执行成功"
         }
